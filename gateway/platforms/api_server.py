@@ -280,10 +280,10 @@ def _normalize_multimodal_content(content: Any) -> Any:
             url_value = url_value.strip()
             lowered = url_value.lower()
             if lowered.startswith("data:"):
-                if not lowered.startswith("data:image/") or "," not in url_value:
+                if not (lowered.startswith("data:image/") or lowered.startswith("data:audio/")) or "," not in url_value:
                     raise ValueError(
-                        "unsupported_content_type:Only image data URLs are supported. "
-                        "Non-image data payloads are not supported."
+                        "unsupported_content_type:Only image and audio data URLs are supported. "
+                        "Other data payloads are not supported."
                     )
             elif not (lowered.startswith("http://") or lowered.startswith("https://")):
                 raise ValueError(
@@ -297,6 +297,10 @@ def _normalize_multimodal_content(content: Any) -> Any:
             normalized_parts.append(image_part)
             continue
 
+        if part_type == "input_audio":
+            normalized_parts.append(part)
+            continue
+
         if part_type in _FILE_PART_TYPES:
             raise ValueError(
                 "unsupported_content_type:Inline image inputs are supported, "
@@ -307,7 +311,7 @@ def _normalize_multimodal_content(content: Any) -> Any:
         # instead of a silently dropped turn.
         raise ValueError(
             f"unsupported_content_type:Unsupported content part type {raw_type!r}. "
-            "Only text and image_url/input_image parts are supported."
+            "Only text, image_url/input_image, and input_audio parts are supported."
         )
 
     if not normalized_parts:
@@ -333,6 +337,8 @@ def _content_has_visible_payload(content: Any) -> bool:
                 if ptype in _TEXT_PART_TYPES and str(part.get("text") or "").strip():
                     return True
                 if ptype in _IMAGE_PART_TYPES:
+                    return True
+                if ptype == "input_audio":
                     return True
     return False
 
